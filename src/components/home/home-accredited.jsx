@@ -84,7 +84,7 @@ const HomeAccredited = () => {
         </div>
 
         {/* Mobile view  */}
-        <div className="lg:hidden grid grid-cols-2 gap-8 px-6 place-items-center">
+        <div className="lg:hidden grid grid-cols-2 gap-4 px-6 place-items-center">
           <div className=" flex items-center justify-center">
             <a
               href="https://www.iao.org/India-Haryana/Academy-of-Internal-Audit"

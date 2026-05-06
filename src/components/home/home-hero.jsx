@@ -92,14 +92,23 @@ export default function HomeHero({ slug, bottombar = false }) {
       // Ignore cache writes when storage is unavailable.
     }
 
-    // Preload first banner early to improve LCP.
+    // Preload first two banners early to improve LCP.
     if (slides.length > 0) {
-      const link = document.createElement("link");
-      link.rel = "preload";
-      link.as = "image";
-      link.href = slides[0].imageUrl;
-      link.fetchPriority = "high";
-      document.head.appendChild(link);
+      const link1 = document.createElement("link");
+      link1.rel = "preload";
+      link1.as = "image";
+      link1.href = slides[0].imageUrl;
+      link1.fetchPriority = "high";
+      document.head.appendChild(link1);
+
+      if (slides.length > 1) {
+        const link2 = document.createElement("link");
+        link2.rel = "preload";
+        link2.as = "image";
+        link2.href = slides[1].imageUrl;
+        link2.fetchPriority = "high";
+        document.head.appendChild(link2);
+      }
     }
   }, [data, slug]);
 
@@ -128,7 +137,7 @@ export default function HomeHero({ slug, bottombar = false }) {
 
       <section className="relative w-full overflow-hidden">
         <div
-          className="relative w-full max-w-full overflow-hidden aspect-16/5"
+          className="relative w-full max-w-full overflow-hidden aspect-video md:aspect-11/5"
         >
           <div className="absolute inset-0 bg-gray-200 shimmer" />
         </div>
@@ -212,7 +221,7 @@ export default function HomeHero({ slug, bottombar = false }) {
         onMouseEnter={() => setIsAutoPlaying(false)}
         onMouseLeave={() => setIsAutoPlaying(true)}
       >
-        <div className="relative w-full max-w-full aspect-11/5">
+        <div className="relative w-full max-w-full aspect-video md:aspect-11/5">
           {[currentSlide, nextSlideIndex]
             .filter((index, pos, arr) => arr.indexOf(index) === pos)
             .map((index) => {

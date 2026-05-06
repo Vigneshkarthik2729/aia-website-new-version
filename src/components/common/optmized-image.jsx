@@ -11,8 +11,8 @@ const OptimizedImage = ({
   ...rest
 }) => {
   if (!src) return null;
-    const WIDTHS = [320, 480, 640, 754, 960, 1280];
-  const QUALITY = 60;
+    const WIDTHS = [320, 640, 960, 1280]; // Reduced variants for better performance
+  const QUALITY = priority ? 75 : 40; // Higher quality for priority images, lower for others
   const defaultWidth = width ? Number(width) : 960;
   const resolvedWidths = Array.from(new Set([...WIDTHS, defaultWidth])).sort(
     (a, b) => a - b,
@@ -47,7 +47,7 @@ const OptimizedImage = ({
       height={height}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "low"}
-      decoding="async"
+      decoding={priority ? "sync" : "async"}
       onError={onError}
       {...rest}
     />

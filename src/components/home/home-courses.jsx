@@ -23,7 +23,7 @@ const ServiceCard = ({ service, i, progress, total }) => {
           opacity,
           top: 0,
         }}
-        className="relative w-full rounded-none p-8 border-2 border-[#F3831C]/20 min-h-125 flex flex-col justify-between origin-top"
+        className="relative w-full rounded-none p-8 border-2 border-[#F3831C]/20 min-h-125 flex flex-col justify-between origin-top will-change-transform will-change-opacity"
       >
         <div>
           <div className="flex items-start justify-between mb-2">

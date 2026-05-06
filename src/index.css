@@ -266,20 +266,29 @@ body {
 } */
 @keyframes marquee {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
 
   to {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-marquee {
   animation: marquee var(--duration) linear infinite;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .group:hover .animate-marquee {
   animation-play-state: paused;
+}
+
+/* Respect user's motion preferences for accessibility and battery life */
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
 }
 
 @keyframes slide-down {

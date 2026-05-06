@@ -59,11 +59,11 @@ export const TestimonialsColumn = (props, className) => {
                   i,
                 ) => (
                   <div
-                    className="rounded-md border border-[#F3831C]/20 bg-white overflow-hidden w-[28vw] sm:w-[28vw] md:w-[200px] lg:w-full"
+                    className="rounded-md border border-[#F3831C]/20 bg-white overflow-hidden w-full max-w-[240px] md:max-w-[300px] lg:max-w-full"
                     key={i}
                   >
                     <div
-                      className={`h-[28vw] sm:h-[18vw] md:h-44 lg:h-56  w-full relative ${className}`}
+                      className={`h-48 sm:h-44 md:h-44 lg:h-56 w-full relative ${className}`}
                     >
                       <OptimizedImage
                         src={image}

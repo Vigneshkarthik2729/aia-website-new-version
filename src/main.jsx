@@ -18,6 +18,30 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   </React.StrictMode>,
 );
 
+// Defer service worker registration until after page is interactive
+// This prevents blocking LCP/FCP
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    // Delay registration by 3s to prioritize page interactivity
+    setTimeout(() => {
+      navigator.serviceWorker.getRegistrations().then((registrations) => {
+        for (let registration of registrations) {
+          registration.unregister();
+        }
+      }).then(() => {
+        // Import and register the service worker from vite-pwa
+        import('virtual:pwa-register').then((module) => {
+          if (module.registerSW) {
+            module.registerSW();
+          }
+        }).catch(() => {
+          // Silently fail if virtual module is not available
+        });
+      });
+    }, 3000);
+  });
+}
+
 // Handle back/forward cache (bfcache) restoration
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) {
