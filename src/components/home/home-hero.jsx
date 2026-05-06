@@ -241,7 +241,9 @@ export default function HomeHero({ slug, bottombar = false }) {
                   <OptimizedImage
                     src={slide.imageUrl}
                     alt={slide.alt}
-                    priority={index === 0}
+                    fetchpriority={index === 0 ? "high" : "auto"}
+                    loading={index === 0 ? "eager" : "lazy"}
+                    decoding={index === 0 ? "sync" : "async"}
                     width={754}
                     height={343}
                     sizes="(max-width: 768px) 100vw, 754px"

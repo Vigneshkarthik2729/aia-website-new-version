@@ -8,6 +8,10 @@ const OptimizedImage = ({
   height,
   sizes = "100vw", 
   onError,
+  loading,
+  fetchpriority,
+  fetchPriority,
+  decoding,
   ...rest
 }) => {
   if (!src) return null;
@@ -45,9 +49,9 @@ const OptimizedImage = ({
       style={style}
       width={width}
       height={height}
-      loading={priority ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : "low"}
-      decoding={priority ? "sync" : "async"}
+      loading={loading || (priority ? "eager" : "lazy")}
+      fetchPriority={fetchpriority || fetchPriority || (priority ? "high" : "low")}
+      decoding={decoding || (priority ? "sync" : "async")}
       onError={onError}
       {...rest}
     />
