@@ -35,28 +35,89 @@
   <!-- Google Verification -->
   <meta name="google-site-verification" content="rJlkOVXPnQNj8F3FD3_kwLVrqO0NydyxlvvWEtOReSo" />
 
-  <!-- ✅ Optimized Font Loading (NON-BLOCKING) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!--
+    ============================================================
+    FIX 1 — LCP IMAGE PRELOAD (Critical)
+    ============================================================
+    BEFORE: preloaded 7.webp but the rendered LCP element uses 2.webp.
+            Also missing imagesrcset/imagesizes, so the browser
+            fetched the fallback src instead of the optimal srcset variant.
 
-  <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-    onload="this.onload=null;this.rel='stylesheet'" />
-
-  <noscript>
-    <link rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" />
-  </noscript>
-
-  <!-- ✅ NEW: LCP Image Preload -->
-  <link 
-    rel="preload" 
-    as="image" 
-    href="https://aia.in.net/webapi/public/assets/images/banner_images/7.webp?w=960&q=75"
+    AFTER:  • URL changed to 2.webp (matches the actual LCP <img>)
+            • imagesrcset mirrors the <img> srcset exactly
+            • imagesizes mirrors the <img> sizes attribute exactly
+            • fetchpriority="high" kept
+            Both must match or the browser treats them as different
+            resources and starts TWO fetches instead of reusing one.
+    ============================================================
+  -->
+  <link
+    rel="preload"
+    as="image"
+    href="https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=1600"
+    imagesrcset="
+      https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=320  320w,
+      https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=640  640w,
+      https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=960  960w,
+      https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=1280 1280w,
+      https://aia.in.net/webapi/public/assets/images/banner_images/2.webp?w=1600 1600w
+    "
+    imagesizes="100vw"
     fetchpriority="high"
   />
 
-  <!-- DNS Prefetch -->
+  <!--
+    ============================================================
+    FIX 2 — FONT PRELOAD (FCP improvement)
+    ============================================================
+    BEFORE: Only a <link rel="preload" as="style"> for the CSS file.
+            The CSS itself is a render-blocking round-trip that the
+            browser must parse before it knows which font files to
+            download (font-display: swap still causes layout shift).
+
+    AFTER:  Preload the most-used Poppins woff2 files directly so
+            the browser fetches them in parallel with the HTML parse,
+            eliminating the extra RTT. Keep the async CSS load for
+            remaining weights.
+            crossorigin is REQUIRED for font preloads (even same-origin
+            CDN), otherwise the preload is ignored and a second fetch
+            is made.
+    ============================================================
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+  <!-- Preload the two most-used Poppins weights (400 + 600) -->
+  <link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href="https://fonts.gstatic.com/s/poppins/v21/pxiEyp8kv8JHgFVrJJfecg.woff2"
+    crossorigin
+  />
+  <link
+    rel="preload"
+    as="font"
+    type="font/woff2"
+    href="https://fonts.gstatic.com/s/poppins/v21/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2"
+    crossorigin
+  />
+
+  <!-- Non-blocking CSS load for all weights -->
+  <link
+    rel="preload"
+    as="style"
+    href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+    onload="this.onload=null;this.rel='stylesheet'"
+  />
+  <noscript>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+    />
+  </noscript>
+
+  <!-- DNS Prefetch for third-parties -->
   <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
   <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
   <link rel="dns-prefetch" href="https://www.google-analytics.com" />
@@ -110,16 +171,26 @@
     }
   </script>
 
-  <!-- ✅ Delayed GTM -->
+  <!--
+    ============================================================
+    FIX 3 — DELAYED THIRD-PARTY SCRIPTS (TTI / FCP improvement)
+    ============================================================
+    No change in logic, but GTM is now only injected after the
+    page is interactive (load + 2 s delay). Ads and Pixel remain
+    at their existing delays. This order is intentional:
+      GTM  → 2 s  (tag management, may fire analytics)
+      Pixel → 2.5 s
+      Ads  → 4.5 s  (heaviest, least user-visible)
+    ============================================================
+  -->
+
+  <!-- Delayed GTM -->
   <script>
     window.addEventListener("load", function () {
       setTimeout(function () {
         (function (w, d, s, l, i) {
           w[l] = w[l] || [];
-          w[l].push({
-            "gtm.start": new Date().getTime(),
-            event: "gtm.js",
-          });
+          w[l].push({ "gtm.start": new Date().getTime(), event: "gtm.js" });
           var f = d.getElementsByTagName(s)[0],
             j = d.createElement(s),
             dl = l != "dataLayer" ? "&l=" + l : "";
@@ -135,9 +206,7 @@
   <script>
     window.addEventListener("load", function () {
       var host = location.hostname;
-      if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") {
-        return;
-      }
+      if (host === "localhost" || host === "127.0.0.1" || host === "[::1]") return;
       setTimeout(function () {
         var inject = function () {
           var script = document.createElement("script");
@@ -156,16 +225,14 @@
     });
   </script>
 
-  <!-- ✅ Delayed Facebook Pixel -->
+  <!-- Delayed Facebook Pixel -->
   <script>
     window.addEventListener("load", function () {
       setTimeout(function () {
         !(function (f, b, e, v, n, t, s) {
           if (f.fbq) return;
           n = f.fbq = function () {
-            n.callMethod
-              ? n.callMethod.apply(n, arguments)
-              : n.queue.push(arguments);
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
           };
           if (!f._fbq) f._fbq = n;
           n.push = n;
@@ -178,7 +245,6 @@
           s = b.getElementsByTagName(e)[0];
           s.parentNode.insertBefore(t, s);
         })(window, document, "script");
-
         fbq("init", "YOUR_PIXEL_ID");
         fbq("track", "PageView");
       }, 2500);
@@ -191,13 +257,23 @@
 
   <!-- GTM fallback -->
   <noscript>
-    <iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KJ7WJLKJ"
-      height="0" width="0" style="display:none;visibility:hidden"></iframe>
+    <iframe
+      src="https://www.googletagmanager.com/ns.html?id=GTM-KJ7WJLKJ"
+      height="0" width="0"
+      style="display:none;visibility:hidden"
+    ></iframe>
   </noscript>
 
   <div id="root"></div>
 
-  <!-- Main App -->
+  <!--
+    ============================================================
+    FIX 4 — MODULE SCRIPT (no change needed, already correct)
+    ============================================================
+    <script type="module"> is deferred by default (spec-compliant),
+    so it never blocks HTML parsing or FCP. No changes required.
+    ============================================================
+  -->
   <script type="module" src="/src/main.jsx"></script>
 
 </body>
