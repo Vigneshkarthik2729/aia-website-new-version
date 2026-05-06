@@ -6,11 +6,60 @@ import { useQuery } from "@tanstack/react-query";
 import { BASE_URL } from "@/api/base-url";
 import OptimizedImage from "@/components/common/optmized-image";
 
+const getCacheKey = (slug) => `aia-home-hero:${slug}`;
+
+const mapBannerData = (apiData) => {
+  if (!apiData?.data || !apiData?.image_url) {
+    return { slides: [], announcements: [] };
+  }
+
+  const bannerImageUrlObj = apiData.image_url.find(
+    (item) => item.image_for === "Banner",
+  );
+  const baseImageUrl = bannerImageUrlObj?.image_url || "";
+
+  const slides = apiData.data.map((banner, index) => ({
+    id: index + 1,
+    imageUrl: `${baseImageUrl}${banner.banner_image}`,
+    link: banner.banner_link,
+    alt: banner.banner_image_alt,
+  }));
+
+  const announcements = apiData.data.map((banner, index) => ({
+    id: index + 1,
+    title: banner.banner_text,
+    subtext: banner.banner_sub_text,
+    link: banner.banner_link,
+  }));
+
+  return { slides, announcements };
+};
+
 export default function HomeHero({ slug, bottombar = false }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
   const [carouselSlides, setCarouselSlides] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
+  const [hasHydratedData, setHasHydratedData] = useState(false);
+
+  useEffect(() => {
+    try {
+      const cached = sessionStorage.getItem(getCacheKey(slug));
+      if (!cached) {
+        setHasHydratedData(true);
+        return;
+      }
+      const parsed = JSON.parse(cached);
+      setCarouselSlides(Array.isArray(parsed?.slides) ? parsed.slides : []);
+      setAnnouncements(
+        Array.isArray(parsed?.announcements) ? parsed.announcements : [],
+      );
+    } catch {
+      // Ignore malformed cache and keep normal API flow.
+    } finally {
+      setHasHydratedData(true);
+    }
+  }, [slug]);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: [slug],
@@ -24,33 +73,35 @@ export default function HomeHero({ slug, bottombar = false }) {
       });
       return res.data;
     },
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 30,
   });
 
   useEffect(() => {
-    if (!data?.data || !data?.image_url) return;
-
-    const bannerImageUrlObj = data.image_url.find(
-      (item) => item.image_for === "Banner",
-    );
-    const baseImageUrl = bannerImageUrlObj?.image_url || "";
-
-    const slides = data.data.map((banner, index) => ({
-      id: index + 1,
-      imageUrl: `${baseImageUrl}${banner.banner_image}`,
-      link: banner.banner_link,
-      alt: banner.banner_image_alt,
-    }));
-
-    const announcementsData = data.data.map((banner, index) => ({
-      id: index + 1,
-      title: banner.banner_text,
-      subtext: banner.banner_sub_text,
-      link: banner.banner_link,
-    }));
+    const { slides, announcements: announcementsData } = mapBannerData(data);
+    if (slides.length === 0) return;
 
     setCarouselSlides(slides);
     setAnnouncements(announcementsData);
-  }, [data]);
+    try {
+      sessionStorage.setItem(
+        getCacheKey(slug),
+        JSON.stringify({ slides, announcements: announcementsData }),
+      );
+    } catch {
+      // Ignore cache writes when storage is unavailable.
+    }
+
+    // Preload first banner early to improve LCP.
+    if (slides.length > 0) {
+      const link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "image";
+      link.href = slides[0].imageUrl;
+      link.fetchPriority = "high";
+      document.head.appendChild(link);
+    }
+  }, [data, slug]);
 
   const nextSlide = useCallback(() => {
     if (carouselSlides.length > 0)
@@ -72,13 +123,12 @@ export default function HomeHero({ slug, bottombar = false }) {
     return () => clearInterval(interval);
   }, [isAutoPlaying, carouselSlides.length, nextSlide]);
 
-  if (isLoading) {
+  if (isLoading && !hasHydratedData) {
     return (
 
-      <section className="relative">
+      <section className="relative w-full overflow-hidden">
         <div
-          className="relative w-full overflow-hidden"
-          style={{ aspectRatio: "16/5" }}
+          className="relative w-full max-w-full overflow-hidden aspect-16/5"
         >
           <div className="absolute inset-0 bg-gray-200 shimmer" />
         </div>
@@ -93,15 +143,15 @@ export default function HomeHero({ slug, bottombar = false }) {
             />
 
             {/* The actual skeleton bottombar — matches real bottombar structure */}
-            <div className="lg:absolute lg:w-[500px] lg:bottom-0 lg:left-5 lg:z-20 lg:translate-y-1/2">
+            <div className="lg:absolute lg:w-125 lg:bottom-0 lg:left-5 lg:z-20 lg:translate-y-1/2">
               {/* Orange gradient bar */}
-              <div className="h-[3px] bg-gray-300 animate-pulse" />
+              <div className="h-0.75 bg-gray-300 animate-pulse" />
 
               {/* Card body */}
               <div className="bg-gray-200 shimmer">
                 {/* Row 1: accent bar + text lines + CTA button */}
                 <div className="px-4 pt-4 pb-3 flex items-start gap-3">
-                  <div className="shrink-0 w-[3px] h-14 bg-gray-300 rounded-full" />
+                  <div className="shrink-0 w-0.75 h-14 bg-gray-300 rounded-full" />
                   <div className="flex-1 space-y-2 py-1">
                     <div className="h-4 bg-gray-300 rounded w-3/4" />
                     <div className="h-3 bg-gray-300 rounded w-1/2" />
@@ -114,9 +164,9 @@ export default function HomeHero({ slug, bottombar = false }) {
                   <div className="w-10 h-2.5 bg-gray-300 rounded" />
                   <div className="flex items-center gap-2">
                     {/* Fixed-width dot containers — matches the real dots fix */}
-                    <div className="w-4 h-[3px] bg-gray-300 rounded-full" />
-                    <div className="w-4 h-[3px] bg-gray-300 rounded-full" />
-                    <div className="w-4 h-[3px] bg-gray-300 rounded-full" />
+                    <div className="w-4 h-0.75 bg-gray-300 rounded-full" />
+                    <div className="w-4 h-0.75 bg-gray-300 rounded-full" />
+                    <div className="w-4 h-0.75 bg-gray-300 rounded-full" />
                   </div>
                   <div className="flex gap-0.5">
                     <div className="w-6 h-6 bg-gray-300 rounded" />
@@ -133,7 +183,7 @@ export default function HomeHero({ slug, bottombar = false }) {
 
   if (isError) {
     return (
-      <section className="relative h-[420px] bg-red-50 flex items-center justify-center">
+      <section className="relative h-105 bg-red-50 flex items-center justify-center">
         <span className="text-xs text-red-400 font-medium">
           Failed to load banners: {error?.message}
         </span>
@@ -143,7 +193,7 @@ export default function HomeHero({ slug, bottombar = false }) {
 
   if (carouselSlides.length === 0) {
     return (
-      <section className="relative h-[420px] bg-gray-100 flex items-center justify-center">
+      <section className="relative h-105 bg-gray-100 flex items-center justify-center">
         <span className="text-xs text-gray-400 font-medium">
           No banners available
         </span>
@@ -153,35 +203,47 @@ export default function HomeHero({ slug, bottombar = false }) {
 
   const current = announcements[currentSlide];
 
+  const nextSlideIndex = (currentSlide + 1) % carouselSlides.length;
+
   return (
-    <section className="relative">
+    <section className="relative w-full overflow-hidden">
       <div
-        className="relative overflow-hidden"
+        className="relative w-full max-w-full overflow-hidden"
         onMouseEnter={() => setIsAutoPlaying(false)}
         onMouseLeave={() => setIsAutoPlaying(true)}
       >
-        <div className="relative w-full" style={{ aspectRatio: "11/5" }}>
-          {carouselSlides.map((slide, index) => (
-            <a
-              key={slide.id}
-              href={slide.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${index === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
-                }`}
-            >
-              <OptimizedImage
-                src={slide.imageUrl}
-                alt={slide.alt}
-                priority={index === 0}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  e.target.src =
-                    "https://via.placeholder.com/1200x400?text=Banner";
-                }}
-              />
-            </a>
-          ))}
+        <div className="relative w-full max-w-full aspect-11/5">
+          {[currentSlide, nextSlideIndex]
+            .filter((index, pos, arr) => arr.indexOf(index) === pos)
+            .map((index) => {
+              const slide = carouselSlides[index];
+              if (!slide) return null;
+
+              return (
+                <a
+                  key={slide.id}
+                  href={slide.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
+                    index === currentSlide ? "opacity-100 z-10" : "opacity-0 z-0"
+                  }`}
+                >
+                  <OptimizedImage
+                    src={slide.imageUrl}
+                    alt={slide.alt}
+                    priority={index === 0}
+                    width={754}
+                    height={343}
+                    sizes="(max-width: 768px) 100vw, 754px"
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      e.target.src = "https://via.placeholder.com/1200x400?text=Banner";
+                    }}
+                  />
+                </a>
+              );
+            })}
 
           {carouselSlides.length > 1 &&
             [
@@ -215,13 +277,13 @@ export default function HomeHero({ slug, bottombar = false }) {
       </div>
 
       {current != null && bottombar && (
-        <div className="lg:absolute lg:w-[500px] lg:bottom-0 lg:left-5 lg:z-20 lg:translate-y-1/2">
-          <div className="h-[3px] bg-gradient-to-r from-[#F3831C] via-[#F3831C]/70 to-transparent" />
+        <div className="w-full max-w-full lg:w-125 lg:absolute lg:bottom-0 lg:left-5 lg:z-20 lg:translate-y-1/2">
+          <div className="h-0.75 bg-linear-to-r from-[#F3831C] via-[#F3831C]/70 to-transparent" />
 
           <div className="bg-black/85 backdrop-blur-md border border-t-0 border-white/10">
             {/* Row 1 — Text + CTA */}
             <div className="px-4 pt-3.5 pb-2.5 flex items-start gap-3">
-              <div className="shrink-0 w-[3px] self-stretch bg-gradient-to-b from-[#F3831C] to-[#F3831C]/20 rounded-full" />
+              <div className="shrink-0 w-0.75 self-stretch bg-linear-to-b from-[#F3831C] to-[#F3831C]/20 rounded-full" />
 
               <div className="flex-1">
                 <p className="text-[13px] font-semibold text-white leading-snug">
@@ -260,7 +322,7 @@ export default function HomeHero({ slug, bottombar = false }) {
                     key={index}
                     onClick={() => goToSlide(index)}
                     aria-label={`Go to slide ${index + 1}`}
-                    className="w-3 h-[2px] flex items-center justify-start overflow-hidden"
+                    className="w-3 h-0.5 flex items-center justify-start overflow-hidden"
                     style={{ background: "rgba(255,255,255,0.2)" }}
                   >
                     <span

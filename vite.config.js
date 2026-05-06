@@ -107,44 +107,56 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     chunkSizeWarningLimit: 1000,
+    target: "es2020",
+    minify: "esbuild",
+    sourcemap: false,
+    esbuild: {
+      minify: true,
+      minifyWhitespace: true,
+      minifyIdentifiers: true,
+      minifySyntax: true,
+      keepNames: false,
+    },
 
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules")) {
-            // Core React and Routing
-            if (
-              id.includes("/node_modules/react/") ||
-              id.includes("/node_modules/react-dom/") ||
-              id.includes("/node_modules/react-router-dom/") ||
-              id.includes("/node_modules/scheduler/")
-            ) {
-              return "react-vendor";
-            }
+          if (!id.includes("node_modules")) return;
 
-            // Data Fetching
-            if (id.includes("axios") || id.includes("@tanstack/react-query")) {
-              return "data-vendor";
-            }
-            
-            // Group heavy UI/Animation libs
-            if (id.includes("framer-motion") || id.includes("lucide-react") || id.includes("react-icons") || id.includes("vaul")) {
-              return "ui-vendor";
-            }
-
-            // Maps are heavy and specific to certain routes
-            if (id.includes("leaflet") || id.includes("react-leaflet")) {
-              return "map-vendor";
-            }
-
-            // Carousels are also route-specific
-            if (id.includes("swiper") || id.includes("embla-carousel")) {
-              return "carousel-vendor";
-            }
-
-            // Everything else into a generic vendor chunk
-            return "vendor";
+          if (
+            id.includes("/node_modules/react/") ||
+            id.includes("/node_modules/react-dom/") ||
+            id.includes("/node_modules/react-router-dom/") ||
+            id.includes("/node_modules/scheduler/")
+          ) {
+            return "react-vendor";
           }
+
+          if (id.includes("lucide-react") || id.includes("react-icons")) {
+            return "icons-vendor";
+          }
+
+          if (id.includes("framer-motion")) {
+            return "motion-vendor";
+          }
+
+          if (id.includes("axios") || id.includes("@tanstack/react-query")) {
+            return "data-vendor";
+          }
+
+          if (id.includes("@radix-ui")) {
+            return "radix-vendor";
+          }
+
+          if (id.includes("leaflet") || id.includes("react-leaflet")) {
+            return "map-vendor";
+          }
+
+          if (id.includes("swiper") || id.includes("embla-carousel")) {
+            return "carousel-vendor";
+          }
+
+          return "vendor";
         },
       },
     },

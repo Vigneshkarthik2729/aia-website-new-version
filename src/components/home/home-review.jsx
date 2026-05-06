@@ -106,8 +106,8 @@ const HomeReview = () => {
             description="Real experiences shared by professionals on how AIA helped them achieve their certification goals."
           />
         </div>
-        <div className="flex flex-col lg:flex-row items-center">
-          <div className="w-full lg:w-1/2 mb-8 lg:mb-0">
+        <div className="flex flex-col lg:flex-row items-center min-w-0">
+          <div className="w-full lg:w-1/2 mb-8 lg:mb-0 min-w-0">
             <HomeMap />
           </div>
 
@@ -160,7 +160,7 @@ const HomeReview = () => {
                           <LazyLoadImage
                             src={item.image}
                             alt={item.alt}
-                            className="w-14 h-14 min-w-14 min-h-14 rounded-full object-cover border-2 border-[#0F3652] flex-shrink-0"
+                            className="w-14 h-14 min-w-14 min-h-14 rounded-full object-cover border-2 border-[#0F3652] shrink-0"
                             effect="blur"
                           />
                           <div>

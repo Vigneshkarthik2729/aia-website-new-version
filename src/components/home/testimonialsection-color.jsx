@@ -17,16 +17,26 @@ export function TestimonialsSectionColor({
 
 
   useEffect(() => {
-    if (!marqueeRef.current) return;
-
-    const width = marqueeRef.current.scrollWidth;
+    const el = marqueeRef.current;
+    if (!el || !testimonials?.length) return;
 
     const SPEED = 140;
+    let raf1 = 0;
+    let raf2 = 0;
 
-    const calculatedDuration = width / SPEED;
+    const measure = () => {
+      raf2 = requestAnimationFrame(() => {
+        const width = el.scrollWidth;
+        if (width > 0) setDuration(width / SPEED);
+      });
+    };
 
+    raf1 = requestAnimationFrame(measure);
 
-    setDuration(calculatedDuration);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
   }, [testimonials]);
   const finalDuration = duration;
   if (!testimonials || testimonials.length === 0) return null;
@@ -49,9 +59,9 @@ export function TestimonialsSectionColor({
             underlineColor="#fff"
           />
         </div>
-        <div className="relative flex w-full overflow-hidden">
+        <div className="relative flex w-full min-w-0 overflow-hidden">
           <div
-            className="group flex gap-4"
+            className="group flex min-w-0 gap-4"
             style={{ ["--duration"]: `${finalDuration}s` }}
           >
             {/* FIRST SET */}
@@ -94,9 +104,9 @@ export function TestimonialsSectionColor({
           </div>
 
           {/* Fade edges */}
-          <div className="pointer-events-none absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-background hidden md:block" />
+          <div className="pointer-events-none absolute inset-y-0 left-0 w-32 bg-linear-to-r from-background hidden md:block" />
 
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-32 bg-gradient-to-l from-background hidden md:block" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-32 bg-linear-to-l from-background hidden md:block" />
         </div>
       </div>
       {sucessstory && (

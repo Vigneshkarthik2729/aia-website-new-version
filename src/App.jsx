@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Layout from "./layout/Layout";
 
 const CAMS = lazy(() => import("./pages/Courses/CAMS"));
@@ -16,7 +16,7 @@ const CAMSFreeResources = lazy(
 const CIAFreeResources = lazy(
   () => import("./pages/free-resources/cia-free-resources/cia-free-resources"),
 );
-const Home = lazy(() => import("./pages/Home/Home"));
+import Home from "./pages/Home/Home";
 const Blog = lazy(() => import("./pages/Blog/Blog"));
 const OurPassout = lazy(() => import("./pages/OurPassout/OurPassout"));
 const Enrool = lazy(() => import("./pages/Enroll/Enroll"));
@@ -39,26 +39,55 @@ const PassoutStoriesSlug = lazy(
 );
 const NotFound = lazy(() => import("./components/common/not-found"));
 
-import NotificationPopup from "./components/notification/notification-popup";
-import GoogleAnalytics from "./components/google-analytics/google-analytics";
+const NotificationPopup = lazy(
+  () => import("./components/notification/notification-popup"),
+);
+const GoogleAnalytics = lazy(
+  () => import("./components/google-analytics/google-analytics"),
+);
+const FloatingContact = lazy(
+  () => import("./components/common/floating-contact"),
+);
+const Toaster = lazy(() =>
+  import("sonner").then((mod) => ({ default: mod.Toaster })),
+);
 import ScrollToTop from "./components/common/scroll-to-top";
 import Meta from "./components/seo/meta";
-import FloatingContact from "./components/common/floating-contact";
-import { Toaster } from "sonner";
 import blogRedirects from "./routes/blog-redirects";
 import SuspenseLoader from "./components/common/suspense-loader";
 
 export default function App() {
   const location = useLocation();
+  const [showDeferred, setShowDeferred] = useState(false);
+
+  useEffect(() => {
+    const startDeferredLoad = () => {
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(() => setShowDeferred(true), {
+          timeout: 3000,
+        });
+      } else {
+        setShowDeferred(true);
+      }
+    };
+
+    const timer = window.setTimeout(startDeferredLoad, 1500);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   return (
     <div className="font-sans text-gray-800 min-h-screen flex flex-col relative">
       <Meta />
       <ScrollToTop />
-      <GoogleAnalytics />
-      {!location.pathname.startsWith("/blogs/") && <NotificationPopup />}
-      <FloatingContact />
-      <Toaster position="top-right" richColors />
+
+      {showDeferred && (
+        <Suspense fallback={null}>
+          <GoogleAnalytics />
+          {!location.pathname.startsWith("/blogs/") && <NotificationPopup />}
+          <FloatingContact />
+          <Toaster position="top-right" richColors />
+        </Suspense>
+      )}
 
       <Layout>
         <Suspense fallback={<SuspenseLoader />}>

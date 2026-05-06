@@ -11,8 +11,12 @@ const OptimizedImage = ({
   ...rest
 }) => {
   if (!src) return null;
-  const WIDTHS = [320, 640, 960, 1280, 1600];
-  const QUALITY = 75;
+    const WIDTHS = [320, 480, 640, 754, 960, 1280];
+  const QUALITY = 60;
+  const defaultWidth = width ? Number(width) : 960;
+  const resolvedWidths = Array.from(new Set([...WIDTHS, defaultWidth])).sort(
+    (a, b) => a - b,
+  );
 
   const buildUrl = (originalSrc, w, q) => {
     try {
@@ -25,13 +29,15 @@ const OptimizedImage = ({
     }
   };
 
-  const srcSet = WIDTHS.map((w) => `${buildUrl(src, w, QUALITY)} ${w}w`).join(
-    ", "
-  );
+  const srcSet = resolvedWidths
+    .map((w) => `${buildUrl(src, w, QUALITY)} ${w}w`)
+    .join(", ");
+
+  const defaultSrc = buildUrl(src, defaultWidth, QUALITY);
 
   return (
     <img
-      src={src} 
+      src={defaultSrc}
       srcSet={srcSet}
       sizes={sizes}
       alt={alt}
@@ -41,7 +47,7 @@ const OptimizedImage = ({
       height={height}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "low"}
-      decoding={priority ? "sync" : "async"}
+      decoding="async"
       onError={onError}
       {...rest}
     />

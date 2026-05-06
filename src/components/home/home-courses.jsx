@@ -14,7 +14,7 @@ const ServiceCard = ({ service, i, progress, total }) => {
   return (
     <div
       ref={container}
-      className="min-h-screen flex items-center justify-center sticky lg:top-36"
+      className="min-h-screen flex min-w-0 w-full items-center justify-center sticky lg:top-36"
     >
       <motion.div
         style={{
@@ -90,20 +90,31 @@ const HomeCourses = ({ certificationCourses }) => {
     return () => unsubscribe();
   }, [scrollYProgress, ALL_SERVICES.length]);
   useEffect(() => {
-    const handleScroll = () => {
+    let raf = 0;
+    let ticking = false;
+
+    const run = () => {
+      ticking = false;
+      raf = 0;
       if (!container.current) return;
-
       const rect = container.current.getBoundingClientRect();
-
-      if (rect.bottom <= window.innerHeight) {
-        setScrollFinished(true);
-      } else {
-        setScrollFinished(false);
-      }
+      const finished = rect.bottom <= window.innerHeight;
+      setScrollFinished((prev) => (prev === finished ? prev : finished));
     };
 
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      raf = window.requestAnimationFrame(run);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (raf) window.cancelAnimationFrame(raf);
+    };
   }, []);
   return (
     <div className="max-w-340 mx-auto px-4 sm:px-6 lg:px-8 mt-4 lg:-mb-46">
@@ -226,8 +237,8 @@ const HomeCourses = ({ certificationCourses }) => {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12">
-          <div className="lg:sticky lg:top-55 lg:h-screen lg:flex lg:flex-col lg:justify-center">
-            <div className="h-full flex flex-col justify-between">
+          <div className="lg:sticky lg:top-55 lg:h-screen lg:flex lg:flex-col lg:justify-center min-w-0">
+            <div className="h-full flex min-w-0 flex-col justify-between">
               <div>
                 <div className="transition-opacity duration-300 mb-20">
                   <h2

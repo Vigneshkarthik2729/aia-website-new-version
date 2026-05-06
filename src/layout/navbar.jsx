@@ -226,6 +226,9 @@ const Navbar = () => {
                 <OptimizedImage
                   src={`${IMAGE_PATH}/new_logo.webp`}
                   alt="Academy of Internal Audit"
+                  width={317}
+                  height={48}
+                  sizes="120px"
                   className="h-8 md:h-10 w-auto"
                   priority={true}
                 />

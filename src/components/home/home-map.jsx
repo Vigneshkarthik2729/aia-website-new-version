@@ -207,7 +207,7 @@ const HomeMap = ({ courseCode }) => {
 
   if (isLoading) {
     return (
-      <div style={{ height: "100vh", width: "100%" }}>
+      <div style={{ minHeight: "360px", width: "100%" }}>
         <Skeleton height="100%" width="100%" />
       </div>
     );
@@ -217,7 +217,7 @@ const HomeMap = ({ courseCode }) => {
     return (
       <div
         style={{
-          height: "100vh",
+          minHeight: "360px",
           width: "100%",
           display: "flex",
           alignItems: "center",
@@ -234,8 +234,8 @@ const HomeMap = ({ courseCode }) => {
   return (
     <div
       id="map"
-      style={{ height: "60vh", width: "95.5%" }}
-      className="mx-auto"
+      className="mx-auto w-full max-w-full min-h-80 h-[60vh]"
+      style={{ width: "100%" }}
     />
   );
 };

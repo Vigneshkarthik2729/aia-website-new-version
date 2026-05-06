@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import PopUp from "../../components/common/pop-up";
+const PopUp = lazy(() => import("../../components/common/pop-up"));
 import ContactHero from "@/components/contact/contact-hero";
 import ContactReachOut from "@/components/contact/contact-reach-out";
 
@@ -70,7 +70,9 @@ const Contact = () => {
   return (
     <div>
       {/* Initial render */}
-      <PopUp slug="Contact" />
+      <Suspense fallback={null}>
+        <PopUp slug="Contact" />
+      </Suspense>
       <ContactHero />
       <ContactReachOut />
 

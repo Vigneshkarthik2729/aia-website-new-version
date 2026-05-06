@@ -1,5 +1,6 @@
 import { IMAGE_PATH } from "@/api/base-url";
 import React from "react";
+import OptimizedImage from "@/components/common/optmized-image";
 import { FaStar } from "react-icons/fa";
 
 const FooterReviews = ({ footer = true, title = "white" }) => {
@@ -77,11 +78,13 @@ const FooterReviews = ({ footer = true, title = "white" }) => {
         `}
                   >
                     <div className="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center border-r border-white/10">
-                      <img
+                      <OptimizedImage
                         src={item.img}
-                        className="w-14 h-14"
                         alt={item.alt}
-                        loading="lazy"
+                        width={56}
+                        height={56}
+                        sizes="56px"
+                        className="w-14 h-14"
                       />
                     </div>
 

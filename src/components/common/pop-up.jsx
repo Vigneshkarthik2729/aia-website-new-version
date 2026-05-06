@@ -55,7 +55,11 @@ const PopUp = ({ slug = "home" }) => {
   };
 
   useEffect(() => {
-    fetchPopupData();
+    const timer = setTimeout(() => {
+      fetchPopupData();
+    }, 1500); // Defer by 1.5 seconds
+
+    return () => clearTimeout(timer);
   }, [slug]);
   useEffect(() => {
     if (!popupData || popupData.popup_required !== "Yes") {

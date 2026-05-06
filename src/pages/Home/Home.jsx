@@ -1,4 +1,3 @@
-import PopUp from "@/components/common/pop-up";
 import HomeHero from "@/components/home/home-hero";
 import certificationCourses from "@/data/certificationCourses";
 import {
@@ -9,6 +8,8 @@ import {
   useState,
   useTransition,
 } from "react";
+
+const PopUp = lazy(() => import("@/components/common/pop-up"));
 
 const homeAboutPromise = import("@/components/home/home-about");
 const homeContactPromise = import("@/components/home/home-contact");
@@ -106,18 +107,29 @@ const LazySection = ({
 };
 
 export default function Home() {
+  const [showPopup, setShowPopup] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setShowPopup(true);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="font-sans text-gray-800">
-      <Suspense fallback={null}>
-        <PopUp slug="home" />
-      </Suspense>
+    <div className="font-sans text-gray-800 w-full overflow-x-hidden">
+      {showPopup && (
+        <Suspense fallback={null}>
+          <PopUp slug="home" />
+        </Suspense>
+      )}
 
       <HomeHero slug="home" bottombar="true" />
-      <LazySection minHeight="400px" priority>
+      <LazySection minHeight="400px">
         <HomeAbout />
       </LazySection>
 
-      <LazySection minHeight="600px" priority>
+      <LazySection minHeight="600px">
         <HomeContact />
       </LazySection>
 

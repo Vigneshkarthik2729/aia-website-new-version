@@ -78,7 +78,11 @@ const HomeContact = () => {
         });
     };
 
-    loadReferral();
+    const timer = setTimeout(() => {
+      loadReferral();
+    }, 2000); // Defer by 2 seconds
+
+    return () => clearTimeout(timer);
   }, []);
 
   const handleChange = (e) => {
